@@ -20,6 +20,7 @@ Everything runs in Oracle VirtualBox 7.2 on one Windows 11 laptop. The three VMs
 - **Troubleshooting:** DNS misconfiguration, a broken computer trust relationship, a computer in the wrong OU, and policy that was not applying.
 - **Help desk process:** 10 tickets in osTicket, each with the issue, troubleshooting, root cause, resolution, and follow-up.
 - **Tools:** PowerShell, Group Policy Management, Active Directory Users and Computers, VirtualBox, Ubuntu command line and SSH.
+- **PowerShell automation:** scripts for bulk user creation from a CSV, offboarding, and a locked-out and inactive account report with CSV export.
 
 ## Build screenshots
 
