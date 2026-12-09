@@ -246,3 +246,4 @@ With the default 30-day setting my lab had nothing inactive yet, because it is o
 | [`commands-used.md`](commands-used.md) | The main commands used to build each machine |
 | `network-diagram.png` / `.svg` | Lab network diagram |
 | `screenshots/` | Evidence for each stage and ticket |
+| [`scripts/`](scripts/) | The three PowerShell scripts and a sample CSV |
