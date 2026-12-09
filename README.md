@@ -160,7 +160,7 @@ The temporary password is typed at a prompt, so it is never stored in the CSV or
 
 Three new test users are created from a CSV.
 
-<img src="screenshots/ps-02-bulk-create-verify.png" width="760" alt="Users in the right OUs and groups">
+<img src="screenshots/02-bulk-create-verify.png" width="760" alt="Users in the right OUs and groups">
 
 Each user is in the right OU and security group.
 
