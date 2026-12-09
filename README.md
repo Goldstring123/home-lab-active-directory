@@ -144,6 +144,89 @@ Each ticket has before-and-after proof.
 
 <img src="screenshots/ticket-10-name-change.png" width="520"> <img src="screenshots/ticket-10-login-whoami.png" width="400">
 
+## PowerShell automation
+
+After resolving the tickets by hand, I wrote three PowerShell scripts that automate the same kinds of tasks. They run on DC01 in PowerShell as Administrator and are in the [`scripts/`](scripts/) folder.
+
+| Script | Automates | What it does |
+| --- | --- | --- |
+| [`New-BulkUsers.ps1`](scripts/New-BulkUsers.ps1) | Ticket 2 (new employee) | Reads a CSV of new hires and creates each account in the right OU and security group, using the same username style as my existing users |
+| [`Start-Offboarding.ps1`](scripts/Start-Offboarding.ps1) | Ticket 6 (employee left) | Disables the account, removes it from its groups, moves it to the Disabled OU, and verifies the result |
+| [`Get-AccountReport.ps1`](scripts/Get-AccountReport.ps1) | Ticket 4 (lockout) and account cleanup | Finds locked-out users and users inactive for 30+ days, and exports them to a CSV |
+
+### Bulk user creation
+
+```powershell
+.\New-BulkUsers.ps1
+.\New-BulkUsers.ps1 -CsvPath C:\Scripts\new-users-2.csv
+```
+
+The CSV has three columns (`FirstName`, `LastName`, `Department`); see [`new-users.csv`](scripts/new-users.csv). Usernames are the first initial plus the last name in lowercase (`Maria Lopez` becomes `mlopez`), the same style as my existing users. Each user is placed in the Sales, IT, or HR OU and added to `GG-Sales`, `GG-IT`, or `GG-HR`.
+
+The temporary password is typed at a prompt, so it is never stored in the CSV or the script, and users must change it at first logon. Rows with a missing field, an unknown department, or a username that already exists are skipped and reported instead of causing errors.
+
+![Bulk creation run](screenshots/ps-01-bulk-create-run.png)
+
+*Three new users are created from a CSV.*
+
+![Users in the right OUs and groups](screenshots/ps-02-bulk-create-verify.png)
+
+*Each user is in the right OU and security group.*
+
+![Re-running skips existing users](screenshots/ps-03-bulk-create-skips-duplicates.png)
+
+*Running it again skips all three, so no duplicates are created.*
+
+### Offboarding
+
+```powershell
+.\Start-Offboarding.ps1 -Username kbrown
+```
+
+The script shows the account and its groups and asks me to type `YES` before changing anything. It then disables the account, removes it from its groups, and moves it to the Disabled OU, the same steps as ticket 6, and checks the result at the end. The account is kept, not deleted, for audit and retention. Built-in accounts (Administrator, Guest, krbtgt) are blocked, and running it on an account that is already offboarded does nothing.
+
+![Offboarding run](screenshots/ps-04-offboarding-run.png)
+
+*Before and after: `kbrown` is disabled, removed from `GG-Sales`, and moved to the Disabled OU.*
+
+![Checks after offboarding](screenshots/ps-05-offboarding-checks.png)
+
+*Only `Domain Users` is left, he is gone from `GG-Sales`, and a second run says there is nothing to do.*
+
+![Disabled OU in Active Directory Users and Computers](screenshots/ps-09-disabled-ou.png)
+
+*Both offboarded accounts are in the Disabled OU: `nbrooks` (ticket 6, done by hand) and `kbrown` (done by the script).*
+
+### Locked-out and inactive account report
+
+```powershell
+.\Get-AccountReport.ps1
+.\Get-AccountReport.ps1 -InactiveDays 0   # test setting: flags every enabled user
+```
+
+The report lists accounts that are locked out right now, plus enabled accounts that have not logged on in 30+ days (or were created 30+ days ago and never logged on). Disabled accounts are left out because offboarding already handled them. Results are shown on screen and saved to a time-stamped CSV in `C:\Scripts\Reports`.
+
+With the default 30-day setting my lab had nothing inactive yet, because it is only a few weeks old. I tested the report with `-InactiveDays 0`, which flags every enabled user, and by locking out a test user with five failed logins simulated from DC01 in PowerShell.
+
+![Report test run and normal run](screenshots/ps-06-report-test-run.png)
+
+*The test run with the threshold set to 0 flags 15 enabled users (`kbrown` is no longer listed because he is disabled). The normal 30-day run finds nothing, as expected.*
+
+![Locked-out user in the report](screenshots/ps-07-report-lockout.png)
+
+*After five failed logins, `lpark` is locked out and the report catches him.*
+
+![Saved CSV](screenshots/ps-08-report-csv.png)
+
+*The saved CSV contains the same result.*
+
+### Limitations
+
+- The scripts were tested on DC01 only, using test accounts I created for this purpose. In a real environment they would run from an admin workstation.
+- Active Directory refreshes last-logon data only every 9 to 14 days, so the inactive check is accurate for a 30-day window but not for "who logged on today."
+- Offboarding covers only the Active Directory steps from ticket 6. It does not handle mailboxes, equipment, or file ownership.
+- The scripts do not write a log file; the on-screen output and the CSV report are the record.
+
 ## What I learned
 - A user's access comes from the groups they belong to, and a change only reaches them after a new sign-in.
 - Group Policy depends on where an object sits in Active Directory. A computer in the wrong container never receives the policy.
